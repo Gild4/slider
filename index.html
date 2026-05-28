@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>🍒 Fruit Catch | Arcade Catcher Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #1a472a 0%, #0e2a1a 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Poppins', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
+      padding: 20px;
+      margin: 0;
+    }
+
+    /* Game card container */
+    .game-container {
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(4px);
+      border-radius: 64px 64px 48px 48px;
+      padding: 20px 24px 28px 24px;
+      box-shadow: 0 25px 40px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+      transition: all 0.2s ease;
+    }
+
+    canvas {
+      display: block;
+      margin: 0 auto;
+      border-radius: 40px;
+      box-shadow: 0 20px 30px rgba(0, 0, 0, 0.4), inset 0 0 0 2px rgba(255, 245, 200, 0.6);
+      cursor: grab;
+      background: #fef7e0;
+      background-image: radial-gradient(circle at 25% 40%, rgba(255,215,130,0.2) 2%, transparent 2.5%);
+      background-size: 28px 28px;
+      width: 100%;
+      height: auto;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* info dashboard */
+    .stats-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: 18px;
+      margin-bottom: 10px;
+      padding: 8px 20px;
+      background: #2c1e12cc;
+      backdrop-filter: blur(8px);
+      border-radius: 60px;
+      color: #fff3cf;
+      font-weight: bold;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .score-box, .lives-box {
+      background: #00000066;
+      padding: 8px 22px;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.5rem;
+      letter-spacing: 1px;
+      backdrop-filter: blur(4px);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.3), 0 5px 10px rgba(0,0,0,0.2);
+    }
+
+    .score-box span:first-child, .lives-box span:first-child {
+      font-size: 1rem;
+      font-weight: 500;
+      background: #ffd96633;
+      padding: 4px 12px;
+      border-radius: 30px;
+      text-transform: uppercase;
+    }
+
+    .score-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #ffec80;
+      text-shadow: 0 2px 5px #b45f1b;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    .lives-value {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: 6px;
+      color: #ff7b6e;
+      text-shadow: 0 0 5px #da3a2a;
+    }
+
+    button {
+      background: #f5b042;
+      border: none;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 1.2rem;
+      padding: 8px 28px;
+      border-radius: 50px;
+      color: #281a0c;
+      cursor: pointer;
+      transition: 0.15s linear;
+      box-shadow: 0 6px 0 #8b541e;
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #8b541e;
+    }
+
+    .controls-hint {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      margin-top: 16px;
+      font-size: 0.8rem;
+      background: #2f2116aa;
+      border-radius: 40px;
+      padding: 6px 18px;
+      width: fit-content;
+      margin-left: auto;
+      margin-right: auto;
+      backdrop-filter: blur(5px);
+      color: #ffebc2;
+    }
+
+    .controls-hint span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #00000044;
+      padding: 4px 12px;
+      border-radius: 40px;
+    }
+
+    @media (max-width: 860px) {
+      .game-container {
+        padding: 12px 16px 20px 16px;
+      }
+      .score-box, .lives-box {
+        padding: 4px 14px;
+      }
+      .score-value {
+        font-size: 1.5rem;
+      }
+      .lives-value {
+        font-size: 1.3rem;
+        letter-spacing: 4px;
+      }
+      button {
+        font-size: 1rem;
+        padding: 6px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div>
+  <div class="game-container">
+    <canvas id="gameCanvas" width="800" height="500" style="width:100%; height:auto; max-width:800px; aspect-ratio:800/500"></canvas>
+    
+    <div class="stats-panel">
+      <div class="score-box">
+        <span>🍎 SCORE</span>
+        <span class="score-value" id="scoreDisplay">0</span>
+      </div>
+      <div class="lives-box">
+        <span>❤️ LIVES</span>
+        <span class="lives-value" id="livesDisplay">3</span>
+      </div>
+      <button id="resetButton">🔄 NEW GAME</button>
+    </div>
+    
+    <div class="controls-hint">
+      <span>🖱️ MOUSE / FINGER → move basket</span>
+      <span>◀  ▶  ARROW KEYS</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function(){
+    // ---------- CANVAS ----------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // fixed dimensions (internal resolution)
+    const CANVAS_W = 800;
+    const CANVAS_H = 500;
+    canvas.width = CANVAS_W;
+    canvas.height = CANVAS_H;
+    
+    // ---------- GAME PARAMETERS ----------
+    const BASKET_W = 100;
+    const BASKET_H = 20;
+    const BASKET_Y = CANVAS_H - 40;       // Y position fixed
+    let basketX = (CANVAS_W / 2) - (BASKET_W / 2);
+    
+    // items
+    let items = [];          // each item: { x, y, type, radius, speedY }
+    const BASE_SPEED = 3.2;
+    const RADIUS = 16;       // collision & drawing radius (same for all items)
+    
+    // game state
+    let score = 0;
+    let lives = 3;
+    let gameRunning = true;
+    
+    // spawn control
+    let framesSinceLastSpawn = 0;
+    let nextSpawnDelay = 35;   // will randomize between 28-52
+    
+    // helpers for keyboard
+    let leftPressed = false;
+    let rightPressed = false;
+    const BASKET_SPEED = 7.8;
+    
+    // UI elements
+    const scoreSpan = document.getElementById('scoreDisplay');
+    const livesSpan = document.getElementById('livesDisplay');
+    const resetBtn = document.getElementById('resetButton');
+    
+    // ---------- HELPER FUNCTIONS ----------
+    function updateUI() {
+      scoreSpan.innerText = score;
+      // display hearts as emoji repeated
+      let heartString = '';
+      for (let i = 0; i < lives; i++) heartString += '❤️ ';
+      if (lives === 0) heartString = '💀';
+      livesSpan.innerText = heartString.trim() || '0';
+    }
+    
+    // spawn a new falling item
+    function spawnItem() {
+      // random type: 70% good fruit, 30% bomb
+      const isBomb = Math.random() < 0.3;
+      const type = isBomb ? 'bomb' : 'good';
+      const randomX = Math.random() * (CANVAS_W - RADIUS * 2) + RADIUS;
+      // tiny random speed variation for natural feel
+      const speedVariation = (Math.random() * 1.2) - 0.6;
+      let speedY = BASE_SPEED + speedVariation;
+      speedY = Math.min(6.5, Math.max(2.8, speedY));
+      
+      items.push({
+        x: randomX,
+        y: RADIUS,               // start slightly above canvas edge
+        type: type,
+        radius: RADIUS,
+        speedY: speedY
+      });
+    }
+    
+    // schedule next spawn with dynamic delay (more fun)
+    function resetSpawnTimer() {
+      // random delay between 28 and 52 frames (0.47sec - 0.87sec at 60fps)
+      nextSpawnDelay = Math.floor(Math.random() * (50 - 28 + 1) + 28);
+      framesSinceLastSpawn = 0;
+    }
+    
+    // collision check: circle (item) vs rectangle (basket)
+    function checkCollisionWithBasket(item) {
+      // basket rect: (basketX, BASKET_Y, BASKET_W, BASKET_H)
+      const circleX = item.x;
+      const circleY = item.y;
+      const r = item.radius;
+      
+      // closest point on rectangle to circle center
+      const closestX = Math.max(basketX, Math.min(circleX, basketX + BASKET_W));
+      const closestY = Math.max(BASKET_Y, Math.min(circleY, BASKET_Y + BASKET_H));
+      const dx = circleX - closestX;
+      const dy = circleY - closestY;
+      return (dx * dx + dy * dy) < r * r;
+    }
+    
+    // update all items: move, collision, out-of-bounds removal
+    function updateItems() {
+      for (let i = items.length-1; i >= 0; i--) {
+        const item = items[i];
+        // move downwards
+        item.y += item.speedY;
+        
+        // 1) collision with basket (only if game is active)
+        if (gameRunning && checkCollisionWithBasket(item)) {
+          if (item.type === 'good') {
+            // catch fruit: increase score
+            score += 10;
+            updateUI();
+            // add tiny visual effect: we could, but fine
+          } 
+          else if (item.type === 'bomb') {
+            // bomb reduces life
+            lives--;
+            updateUI();
+            if (lives <= 0) {
+              lives = 0;
+              gameRunning = false;
+              updateUI();
+            }
+          }
+          // remove item after collision (caught)
+          items.splice(i,1);
+          continue;
+        }
+        
+        // 2) remove if out of canvas (y + radius > canvas height)
+        if (item.y + item.radius > CANVAS_H) {
+          // missed items (only fruit, bombs) – no extra penalty except bombs already? For bombs missed no extra penalty,
+          // but to keep fairness: if a bomb misses, it's fine (doesn't affect lives). Good items missed: no penalty but lost chance.
+          // (No life deduction for missing)
+          items.splice(i,1);
+          continue;
+        }
+        
+        // edge clean: X out of bounds not needed because they are within collision but won't affect, just ignore.
+        // optional left/right boundary (just prevent drifting far) but items within canvas already.
+      }
+    }
+    
+    // move basket with keyboard (frame-based)
+    function updateBasketPosition() {
+      if (!gameRunning) return;
+      let newX = basketX;
+      if (leftPressed) newX -= BASKET_SPEED;
+      if (rightPressed) newX += BASKET_SPEED;
+      // clamping
+      newX = Math.max(0, Math.min(newX, CANVAS_W - BASKET_W));
+      basketX = newX;
+    }
+    
+    // spawn manager (random intervals)
+    function handleSpawning() {
+      if (!gameRunning) return;
+      framesSinceLastSpawn++;
+      if (framesSinceLastSpawn >= nextSpawnDelay) {
+        spawnItem();
+        resetSpawnTimer();
+      }
+    }
+    
+    // ---------- DRAWING : beautiful colorful graphics ----------
+    function drawBackground() {
+      // gradient sky with warm tone
+      const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+      grad.addColorStop(0, '#fff1cf');
+      grad.addColorStop(0.65, '#ffe0a3');
+      grad.addColorStop(1, '#f7d28c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      
+      // subtle floating circles (decor)
+      ctx.globalAlpha = 0.2;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc(120 + i*110, 60 + (i*23)%CANVAS_H, 18, 0, Math.PI*2);
+        ctx.fillStyle = '#ffbc6e';
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      
+      // grass strip at bottom
+      ctx.fillStyle = '#7cb518';
+      ctx.shadowBlur = 0;
+      ctx.fillRect(0, CANVAS_H-28, CANVAS_W, 28);
+      ctx.fillStyle = '#5f9e2e';
+      ctx.fillRect(0, CANVAS_H-18, CANVAS_W, 18);
+      // little grass blades
+      ctx.fillStyle = '#3c7820';
+      for (let i=0;i<12;i++) {
+        ctx.beginPath();
+        ctx.moveTo(i*70+15, CANVAS_H-22);
+        ctx.lineTo(i*70+10, CANVAS_H-34);
+        ctx.lineTo(i*70+20, CANVAS_H-34);
+        ctx.fill();
+      }
+    }
+    
+    function drawBasket() {
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = "rgba(0,0,0,0.3)";
+      // basket body
+      ctx.fillStyle = '#cb7b3c';
+      ctx.beginPath();
+      ctx.roundRect(basketX, BASKET_Y, BASKET_W, BASKET_H, 12);
+      ctx.fill();
+      ctx.fillStyle = '#e6954a';
+      ctx.beginPath();
+      ctx.roundRect(basketX+4, BASKET_Y-4, BASKET_W-8, 8, 6);
+      ctx.fill();
+      // weave pattern
+      ctx.fillStyle = '#9b4e1c';
+      for (let i=0;i<4;i++) {
+        ctx.fillRect(basketX+12+i*22, BASKET_Y+4, 8, 4);
+        ctx.fillRect(basketX+8+i*22, BASKET_Y+11, 6, 3);
+      }
+      // handle
+      ctx.beginPath();
+      ctx.strokeStyle = '#b35f2a';
+      ctx.lineWidth = 5;
+      ctx.arc(basketX+BASKET_W/2, BASKET_Y-6, 14, 0.1, Math.PI - 0.1);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    
+    function drawItem(item) {
+      const x = item.x;
+      const y = item.y;
+      const r = item.radius;
+      ctx.save();
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = "rgba(0,0,0,0.3)";
+      
+      if (item.type === 'good') {
+        // fruit gradient + emoji style
+        const grad = ctx.createRadialGradient(x-4, y-4, 5, x, y, r);
+        grad.addColorStop(0, '#ffd966');
+        grad.addColorStop(1, '#e68a2e');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r-1, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#5e2a0c';
+        ctx.font = `${r+8}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🍎", x+1, y+1);
+        // little leaf
+        ctx.fillStyle = '#6ba539';
+        ctx.beginPath();
+        ctx.ellipse(x+6, y-10, 5, 7, -0.4, 0, Math.PI*2);
+        ctx.fill();
+      } 
+      else { // bomb
+        ctx.fillStyle = '#2d2b2a';
+        ctx.beginPath();
+        ctx.arc(x, y, r-1, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#5a5a5a';
+        ctx.beginPath();
+        ctx.arc(x-3, y-3, 3, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#e03a3e';
+        ctx.beginPath();
+        ctx.arc(x-3, y-4, 1.2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = 'white';
+        ctx.font = `${r+6}px "Segoe UI Emoji", "Apple Color Emoji"`;
+        ctx.fillText("💣", x+1, y+1);
+        // fuse
+        ctx.beginPath();
+        ctx.moveTo(x+7, y-10);
+        ctx.lineTo(x+12, y-16);
+        ctx.lineTo(x+5, y-12);
+        ctx.fillStyle = '#bd6b2a';
+        ctx.fill();
+        ctx.fillStyle = '#ff5e00';
+        ctx.beginPath();
+        ctx.arc(x+12, y-17, 2.5, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    
+    function drawGameStatusOverlay() {
+      if (!gameRunning) {
+        ctx.fillStyle = "rgba(0,0,0,0.7)";
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        ctx.font = "bold 38px 'Poppins', system-ui";
+        ctx.fillStyle = "#ffcd7e";
+        ctx.shadowBlur = 0;
+        ctx.textAlign = "center";
+        ctx.fillText("💀 GAME OVER 💀", CANVAS_W/2, CANVAS_H/2 - 30);
+        ctx.font = "22px 'Poppins'";
+        ctx.fillStyle = "#ffdd99";
+        ctx.fillText("click 'NEW GAME' to catch more fruits", CANVAS_W/2, CANVAS_H/2 + 40);
+        ctx.font = "18px monospace";
+        ctx.fillStyle = "#ffe2aa";
+        ctx.fillText(`your final score: ${score}`, CANVAS_W/2, CANVAS_H/2 + 95);
+      }
+    }
+    
+    // RoundRect utility
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+        if (w < 2 * r) r = w / 2;
+        if (h < 2 * r) r = h / 2;
+        this.moveTo(x+r, y);
+        this.lineTo(x+w-r, y);
+        this.quadraticCurveTo(x+w, y, x+w, y+r);
+        this.lineTo(x+w, y+h-r);
+        this.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+        this.lineTo(x+r, y+h);
+        this.quadraticCurveTo(x, y+h, x, y+h-r);
+        this.lineTo(x, y+r);
+        this.quadraticCurveTo(x, y, x+r, y);
+        return this;
+      };
+    }
+    
+    // main draw loop
+    function drawAll() {
+      drawBackground();
+      // draw all falling items
+      for (const item of items) {
+        drawItem(item);
+      }
+      drawBasket();
+      drawGameStatusOverlay();
+      
+      // little extra tip above basket: catched spark?
+      ctx.font = "bold 12px monospace";
+      ctx.fillStyle = "#684e2e";
+      ctx.shadowBlur = 0;
+      ctx.fillText("catch fruits 🍎 +10 | bomb 💣 -1❤️", 18, CANVAS_H-12);
+    }
+    
+    // ---------- GAME LOOP ----------
+    function gameUpdate() {
+      if (gameRunning) {
+        updateBasketPosition();   // keyboard movement
+        updateItems();            // movement, collisions, game over detection inside
+        handleSpawning();         // creates new items at intervals
+      }
+      drawAll();
+      requestAnimationFrame(gameUpdate);
+    }
+    
+    // ---------- RESET FUNCTION ----------
+    function fullReset() {
+      // reset state
+      gameRunning = true;
+      score = 0;
+      lives = 3;
+      items = [];
+      basketX = (CANVAS_W / 2) - (BASKET_W / 2);
+      leftPressed = false;
+      rightPressed = false;
+      framesSinceLastSpawn = 0;
+      resetSpawnTimer();   // sets random delay
+      updateUI();
+      
+      // optional: clear any extra existing items, spawn small welcoming fruit?
+      // instantly spawn a fruit to get started (fun)
+      spawnItem(); // first item appears
+      // avoid huge flood
+    }
+    
+    // ---------- INPUT HANDLERS (mouse, touch, keyboard) ----------
+    function handleMouseMove(e) {
+      if (!gameRunning) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;   // canvas physical vs CSS
+      let clientX;
+      if (e.touches) {
+        clientX = e.touches[0].clientX;
+        e.preventDefault();
+      } else {
+        clientX = e.clientX;
+      }
+      let canvasX = (clientX - rect.left) * scaleX;
+      canvasX = Math.max(0, Math.min(canvasX, CANVAS_W - BASKET_W));
+      basketX = canvasX;
+    }
+    
+    function handleTouchStart(e) {
+      e.preventDefault();
+      handleMouseMove(e);
+    }
+    
+    function handleTouchMove(e) {
+      e.preventDefault();
+      handleMouseMove(e);
+    }
+    
+    // keyboard
+    function keyDownHandler(e) {
+      const key = e.key;
+      if (key === 'ArrowLeft') {
+        leftPressed = true;
+        e.preventDefault();
+      } else if (key === 'ArrowRight') {
+        rightPressed = true;
+        e.preventDefault();
+      }
+      // optional prevent space from scrolling
+      if (key === ' ' || key === 'Space') e.preventDefault();
+    }
+    
+    function keyUpHandler(e) {
+      const key = e.key;
+      if (key === 'ArrowLeft') {
+        leftPressed = false;
+        e.preventDefault();
+      } else if (key === 'ArrowRight') {
+        rightPressed = false;
+        e.preventDefault();
+      }
+    }
+    
+    // disable arrow keys page scrolling
+    window.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+      }
+    });
+    
+    // attach events
+    function attachEvents() {
+      canvas.addEventListener('mousemove', handleMouseMove);
+      canvas.addEventListener('touchstart', handleTouchStart, {passive: false});
+      canvas.addEventListener('touchmove', handleTouchMove, {passive: false});
+      canvas.addEventListener('touchcancel', (e) => {});
+      document.addEventListener('keydown', keyDownHandler);
+      document.addEventListener('keyup', keyUpHandler);
+    }
+    
+    // reset button listener
+    resetBtn.addEventListener('click', () => {
+      fullReset();
+    });
+    
+    // init game & start
+    function init() {
+      attachEvents();
+      fullReset();   // sets gameRunning, spawns first fruit etc.
+      gameUpdate();  // start loop
+    }
+    
+    init();
+  })();
+</script>
+</body>
+</html>
